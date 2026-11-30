@@ -1,0 +1,45 @@
+name: CodexPad Device Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ipad-device-build]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: brew install llvm lld ninja libarchive meson
+
+      - name: Build CodexPad
+        run: |
+          xcodebuild build \
+            -project iSH.xcodeproj \
+            -scheme iSH \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/CodexPad.app Payload/
+          zip -qry CodexPad.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CodexPad-ARM64
+          path: CodexPad.ipa
