@@ -1,0 +1,40 @@
+diff --git a/codex-rs/http-client/src/client_builder.rs b/codex-rs/http-client/src/client_builder.rs
+index 9f37429..279bd82 100644
+--- a/codex-rs/http-client/src/client_builder.rs
++++ b/codex-rs/http-client/src/client_builder.rs
+@@ -275,7 +275,9 @@ impl HttpClientBuilder {
+ 
+     fn base_reqwest_builder(self) -> reqwest::ClientBuilder {
+         let mut builder = reqwest::Client::builder();
+-        if self.tls_backend == TlsBackend::Rustls {
++        let force_rustls = cfg!(all(target_arch = "x86", target_os = "linux", target_env = "musl"))
++            && std::env::var_os("CODEXPAD_FORCE_RUSTLS").is_some();
++        if self.tls_backend == TlsBackend::Rustls || force_rustls {
+             ensure_rustls_crypto_provider();
+             builder = builder.use_rustls_tls();
+         }
+diff --git a/codex-rs/login/src/device_code_auth.rs b/codex-rs/login/src/device_code_auth.rs
+index a909da4..b0b8127 100644
+--- a/codex-rs/login/src/device_code_auth.rs
++++ b/codex-rs/login/src/device_code_auth.rs
+@@ -76,7 +76,19 @@ async fn request_user_code(
+         .body(body)
+         .send()
+         .await
+-        .map_err(std::io::Error::other)?;
++        .map_err(|error| {
++            if std::env::var_os("CODEXPAD_AUTH_DIAGNOSTICS").is_none() {
++                return std::io::Error::other(error);
++            }
++            // Inspect transport causes only. The outer reqwest error contains the URL.
++            let mut parts = Vec::new();
++            let mut source = std::error::Error::source(&error);
++            while let Some(cause) = source {
++                parts.push(cause.to_string());
++                source = cause.source();
++            }
++            std::io::Error::other(format!("device-code transport: {}", parts.join(" -> ")))
++        })?;
+ 
+     if !resp.status().is_success() {
+         let status = resp.status();

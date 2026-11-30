@@ -9,6 +9,10 @@ compatibility_patch="$project_root/patches/codex-i686-musl-openssl.patch"
 git apply --check "$compatibility_patch"
 git apply "$compatibility_patch"
 
+auth_diagnostics_patch="$project_root/patches/codexpad-auth-diagnostics.patch"
+git apply --check "$auth_diagnostics_patch"
+git apply "$auth_diagnostics_patch"
+
 # OpenSSL 3 probes 64-bit lock-free atomics on i386 through
 # __atomic_is_lock_free, which Zig's musl runtime does not export. This
 # upstream-supported guard selects OpenSSL's existing RWLock fallback instead.
