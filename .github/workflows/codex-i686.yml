@@ -31,7 +31,7 @@ on:
         required: false
         type: string
   push:
-    branches: [main]
+    branches: [main, ipad-device-build]
     paths:
       - ".github/workflows/codex-i686.yml"
       - "Dependencies/upstreams.json"
@@ -51,7 +51,7 @@ on:
       - "patches/**"
       - "runtime/**"
   pull_request:
-    branches: [main]
+    branches: [main, ipad-device-build]
     paths:
       - ".github/workflows/codex-i686.yml"
       - "Dependencies/upstreams.json"
