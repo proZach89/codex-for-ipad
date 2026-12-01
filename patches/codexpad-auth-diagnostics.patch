@@ -1,8 +1,8 @@
 diff --git a/codex-rs/http-client/src/client_builder.rs b/codex-rs/http-client/src/client_builder.rs
-index 9f37429..00f2023 100644
+index 9f37429..5593e2d 100644
 --- a/codex-rs/http-client/src/client_builder.rs
 +++ b/codex-rs/http-client/src/client_builder.rs
-@@ -275,9 +275,16 @@ impl HttpClientBuilder {
+@@ -275,9 +275,19 @@ impl HttpClientBuilder {
  
      fn base_reqwest_builder(self) -> reqwest::ClientBuilder {
          let mut builder = reqwest::Client::builder();
@@ -12,6 +12,9 @@ index 9f37429..00f2023 100644
 +        if self.tls_backend == TlsBackend::Rustls || force_rustls {
              ensure_rustls_crypto_provider();
              builder = builder.use_rustls_tls();
++            if force_rustls && std::env::var_os("CODEXPAD_HTTP1").is_some() {
++                builder = builder.http1_only();
++            }
 +            if force_rustls && std::env::var_os("CODEXPAD_TLS12").is_some() {
 +                builder = builder
 +                    .min_tls_version(reqwest::tls::Version::TLS_1_2)

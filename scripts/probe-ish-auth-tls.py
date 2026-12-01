@@ -59,6 +59,8 @@ def main():
                 "-out", "server.pem", directory=path)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(path / "server.pem", path / "server.key")
+        # Require the iSH client to select HTTP/1.1 when HTTP/2 is offered.
+        context.set_alpn_protocols(["h2", "http/1.1"])
         ca = base64.b64encode((path / "ca.pem").read_bytes()).decode("ascii")
         with http.server.HTTPServer(("127.0.0.1", 0), NoLogin) as fixture:
             fixture.socket = context.wrap_socket(fixture.socket, server_side=True)
@@ -72,7 +74,7 @@ trap 'rm -rf "$probe"' EXIT
 export HOME="$probe" CODEX_HOME="$probe"
 export CODEX_CA_CERTIFICATE="$probe/ca.pem"
 export CODEX_APP_SERVER_LOGIN_ISSUER=https://127.0.0.1:{port}
-export CODEXPAD_FORCE_RUSTLS=1 CODEXPAD_TLS_P256=1 CODEXPAD_AUTH_DIAGNOSTICS=1
+export CODEXPAD_FORCE_RUSTLS=1 CODEXPAD_TLS_P256=1 CODEXPAD_HTTP1=1 CODEXPAD_AUTH_DIAGNOSTICS=1
 printf '%s' '{ca}' | base64 -d > "$CODEX_CA_CERTIFICATE"
 /usr/local/libexec/codexpad/codex-app-server --listen stdio://
 """
