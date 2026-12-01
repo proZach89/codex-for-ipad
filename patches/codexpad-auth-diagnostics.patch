@@ -1,8 +1,8 @@
 diff --git a/codex-rs/http-client/src/client_builder.rs b/codex-rs/http-client/src/client_builder.rs
-index 9f37429..279bd82 100644
+index 9f37429..00f2023 100644
 --- a/codex-rs/http-client/src/client_builder.rs
 +++ b/codex-rs/http-client/src/client_builder.rs
-@@ -275,7 +275,9 @@ impl HttpClientBuilder {
+@@ -275,9 +275,16 @@ impl HttpClientBuilder {
  
      fn base_reqwest_builder(self) -> reqwest::ClientBuilder {
          let mut builder = reqwest::Client::builder();
@@ -12,7 +12,14 @@ index 9f37429..279bd82 100644
 +        if self.tls_backend == TlsBackend::Rustls || force_rustls {
              ensure_rustls_crypto_provider();
              builder = builder.use_rustls_tls();
++            if force_rustls && std::env::var_os("CODEXPAD_TLS12").is_some() {
++                builder = builder
++                    .min_tls_version(reqwest::tls::Version::TLS_1_2)
++                    .max_tls_version(reqwest::tls::Version::TLS_1_2);
++            }
          }
+         if let Some(default_headers) = self.default_headers {
+             builder = builder.default_headers(default_headers);
 diff --git a/codex-rs/login/src/device_code_auth.rs b/codex-rs/login/src/device_code_auth.rs
 index a909da4..b0b8127 100644
 --- a/codex-rs/login/src/device_code_auth.rs
@@ -38,3 +45,27 @@ index a909da4..b0b8127 100644
  
      if !resp.status().is_success() {
          let status = resp.status();
+diff --git a/codex-rs/utils/rustls-provider/src/lib.rs b/codex-rs/utils/rustls-provider/src/lib.rs
+index 0269819..a93497f 100644
+--- a/codex-rs/utils/rustls-provider/src/lib.rs
++++ b/codex-rs/utils/rustls-provider/src/lib.rs
+@@ -12,10 +12,16 @@ pub fn ensure_rustls_crypto_provider() {
+     RUSTLS_PROVIDER_INIT.call_once(|| {
+         // aws-lc-rs supports a broader WebPKI signature set than ring, including
+         // ECDSA P-521/SHA-512 certs used by some enterprise TLS proxies.
+-        if rustls::crypto::aws_lc_rs::default_provider()
+-            .install_default()
+-            .is_err()
++        let mut provider = rustls::crypto::aws_lc_rs::default_provider();
++        if cfg!(all(target_arch = "x86", target_os = "linux", target_env = "musl"))
++            && std::env::var_os("CODEXPAD_TLS_P256").is_some()
+         {
++            provider
++                .kx_groups
++                .retain(|group| group.name() == rustls::NamedGroup::secp256r1);
++            assert!(!provider.kx_groups.is_empty(), "P-256 must be available");
++        }
++        if provider.install_default().is_err() {
+             // Preserve the previous best-effort behavior for embedded hosts that
+             // install a process-global provider before Codex can install one.
+             return;

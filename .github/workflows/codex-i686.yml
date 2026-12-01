@@ -148,6 +148,7 @@ jobs:
           key: ${{ runner.os }}-codex-i686-${{ env.RUST_TOOLCHAIN }}-${{ env.ZIG_VERSION }}-${{ env.CARGO_ZIGBUILD_VERSION }}-${{ hashFiles('patches/**', 'scripts/build-codex-i686.sh') }}-${{ env.CODEX_REVISION }}
           restore-keys: |
             ${{ runner.os }}-codex-i686-${{ env.RUST_TOOLCHAIN }}-${{ env.ZIG_VERSION }}-${{ env.CARGO_ZIGBUILD_VERSION }}-${{ hashFiles('patches/**', 'scripts/build-codex-i686.sh') }}-
+            ${{ runner.os }}-codex-i686-${{ env.RUST_TOOLCHAIN }}-${{ env.ZIG_VERSION }}-${{ env.CARGO_ZIGBUILD_VERSION }}-
 
       - name: Install pinned Rust toolchain
         shell: bash
