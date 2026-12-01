@@ -53,6 +53,7 @@ timeout 30 "$project_root/artifacts/spawn-ish/ish" \
 # aws-lc-sys 0.39 permits its no-assembly option at optimization level zero.
 AWS_LC_SYS_NO_ASM=1 RUSTC_BOOTSTRAP=1 cargo zigbuild \
   -Z build-std=std,panic_abort \
+  --config 'profile.release.package.aws-lc-sys.opt-level=0' \
   --locked \
   --release \
   --target i686-unknown-linux-musl \
