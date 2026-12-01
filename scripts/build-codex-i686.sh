@@ -49,7 +49,9 @@ install -m 0755 "$CARGO_TARGET_DIR/i686-unknown-linux-musl/release/spawn-smoke" 
 timeout 30 "$project_root/artifacts/spawn-ish/ish" \
   -r "$project_root/artifacts/spawn-guest" /spawn-smoke
 
-RUSTC_BOOTSTRAP=1 cargo zigbuild \
+# Keep the release profile for Codex while testing AWS-LC's portable C path.
+# aws-lc-sys 0.39 permits its no-assembly option at optimization level zero.
+AWS_LC_SYS_NO_ASM=1 RUSTC_BOOTSTRAP=1 cargo zigbuild \
   -Z build-std=std,panic_abort \
   --locked \
   --release \
