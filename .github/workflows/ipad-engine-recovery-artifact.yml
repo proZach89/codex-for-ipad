@@ -1,0 +1,43 @@
+name: Package CodexPad engine for device test
+
+on:
+  push:
+    branches: [codexpad-engine-recovery]
+    paths: [.github/workflows/ipad-engine-recovery-artifact.yml]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  package-engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download the patched guest engine
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: codex-app-server-i686-musl
+          run-id: '47194794683'
+          github-token: ${{ github.token }}
+          path: engine
+      - name: Verify and strip debug information
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd engine
+          expected="$(cut -d ' ' -f 1 codex-app-server.sha256)"
+          printf '%s  %s\n' "$expected" codex-app-server | sha256sum -c
+          strip --strip-debug codex-app-server
+          sha256sum codex-app-server > codex-app-server.sha256
+          file codex-app-server
+      - name: Upload the recovery engine
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: CodexPad-engine-device-test
+          path: |
+            engine/codex-app-server
+            engine/codex-app-server.sha256
+          compression-level: 9
+          if-no-files-found: error
+          retention-days: 14
