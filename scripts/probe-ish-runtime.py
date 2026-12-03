@@ -186,6 +186,14 @@ def main():
                 "sandboxPolicy": {"type": "dangerFullAccess"},
             })
             assert repeated["exitCode"] == 3 and repeated["stdout"] == "repeated-spawn", repeated
+        started = request(28, "thread/start", {
+            "cwd": "/root/workspace",
+            "approvalPolicy": "on-request",
+            "sandbox": "danger-full-access",
+            "serviceName": "codexpad",
+            "ephemeral": True,
+        })
+        assert started["thread"]["id"], started
         if diagnostics:
             diagnostics.flush()
             with open(args.stderr_log, "rb") as log:

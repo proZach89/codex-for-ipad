@@ -1,0 +1,29 @@
+--- a/codex-rs/app-server/src/lib.rs
++++ b/codex-rs/app-server/src/lib.rs
+@@ -710,13 +710,19 @@
+         .clone()
+         .map(|layer| layer.with_filter(log_db::default_filter()));
+     let (otel_layers, otel_logger_reload_handle) = otel_reloader::layers(otel.as_ref());
+-    let _ = tracing_subscriber::registry()
+-        .with(stderr_fmt)
+-        .with(feedback_layer)
+-        .with(feedback_metadata_layer)
+-        .with(log_db_layer)
+-        .with(otel_layers)
+-        .try_init();
++    // The CodexPad guest has faulted in the layered tracing registry during
++    // thread initialization. Keep the registry opt-in on its i686 musl build.
++    if !cfg!(all(target_arch = "x86", target_os = "linux", target_env = "musl"))
++        || std::env::var_os("CODEXPAD_ENABLE_TRACING").is_some()
++    {
++        let _ = tracing_subscriber::registry()
++            .with(stderr_fmt)
++            .with(feedback_layer)
++            .with(feedback_metadata_layer)
++            .with(log_db_layer)
++            .with(otel_layers)
++            .try_init();
++    }
+     for warning in &config_warnings {
+         match &warning.details {
+             Some(details) => error!("{} {}", warning.summary, details),
