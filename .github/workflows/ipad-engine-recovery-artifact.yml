@@ -28,6 +28,8 @@ jobs:
           cd engine
           expected="$(cut -d ' ' -f 1 codex-app-server.sha256)"
           printf '%s  %s\n' "$expected" codex-app-server | sha256sum -c
+          addr2line -Cfipe codex-app-server 0x674344d | tee guest-fault-symbol.txt
+          objdump -d --start-address=0x674342d --stop-address=0x674347d codex-app-server >> guest-fault-symbol.txt
           strip --strip-debug codex-app-server
           sha256sum codex-app-server > codex-app-server.sha256
           file codex-app-server
@@ -38,6 +40,7 @@ jobs:
           path: |
             engine/codex-app-server
             engine/codex-app-server.sha256
+            engine/guest-fault-symbol.txt
           compression-level: 9
           if-no-files-found: error
           retention-days: 14
