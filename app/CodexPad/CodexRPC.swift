@@ -67,8 +67,8 @@ final class CodexRPCClient: ObservableObject, CodexRPCServing {
         state = .connecting
 
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 8
-        configuration.timeoutIntervalForResource = 30
+        // This task is the long-lived engine connection. Individual RPCs
+        // already enforce their own deadlines, including initialization.
         let session = URLSession(configuration: configuration)
         let socket = session.webSocketTask(with: endpoint)
         self.session = session
@@ -104,6 +104,11 @@ final class CodexRPCClient: ObservableObject, CodexRPCServing {
     }
 
     func disconnect() {
+        closeConnection(with: CodexRPCError(code: nil, message: "Codex engine disconnected"))
+        state = .disconnected
+    }
+
+    private func closeConnection(with error: Error) {
         generation += 1
         receiveTask?.cancel()
         receiveTask = nil
@@ -111,14 +116,12 @@ final class CodexRPCClient: ObservableObject, CodexRPCServing {
         socket = nil
         session?.invalidateAndCancel()
         session = nil
-        let error = CodexRPCError(code: nil, message: "Codex engine disconnected")
         for continuation in pending.values {
             continuation.resume(throwing: error)
         }
         pending.removeAll()
         deadlines.values.forEach { $0.cancel() }
         deadlines.removeAll()
-        state = .disconnected
     }
 
     func request(method: String, params: JSONValue? = nil) async throws -> JSONValue {
@@ -274,7 +277,7 @@ final class CodexRPCClient: ObservableObject, CodexRPCServing {
 
     private func failConnection(_ error: Error) {
         let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-        disconnect()
+        closeConnection(with: error)
         state = .failed(message)
     }
 }
