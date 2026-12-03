@@ -219,6 +219,27 @@ jobs:
           compression-level: 9
           retention-days: 14
 
+      - name: Stage engine for physical iPad testing
+        if: github.ref_name == 'codexpad-engine-recovery'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/device-test-engine
+          cd artifacts/device-test-engine
+          install -m 0755 ../app-server-bundle/codex-app-server codex-app-server
+          strip --strip-debug codex-app-server
+          sha256sum codex-app-server > codex-app-server.sha256
+
+      - name: Upload engine for physical iPad testing
+        if: github.ref_name == 'codexpad-engine-recovery'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: CodexPad-engine-device-test
+          path: artifacts/device-test-engine/
+          if-no-files-found: error
+          compression-level: 9
+          retention-days: 14
+
   runtime:
     name: Package pinned iSH runtime
     needs: app-server

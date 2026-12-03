@@ -13,9 +13,9 @@ auth_diagnostics_patch="$project_root/patches/codexpad-auth-diagnostics.patch"
 git apply --check "$auth_diagnostics_patch"
 git apply "$auth_diagnostics_patch"
 
-tracing_patch="$project_root/patches/codexpad-ish-tracing.patch"
-git apply --check "$tracing_patch"
-git apply "$tracing_patch"
+thread_provider_patch="$project_root/patches/codexpad-ish-thread-provider.patch"
+git apply --check "$thread_provider_patch"
+git apply "$thread_provider_patch"
 
 # OpenSSL 3 probes 64-bit lock-free atomics on i386 through
 # __atomic_is_lock_free, which Zig's musl runtime does not export. This

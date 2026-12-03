@@ -1,0 +1,14 @@
+--- a/codex-rs/core/src/agents_md_manager.rs
++++ b/codex-rs/core/src/agents_md_manager.rs
+@@ -102,8 +102,11 @@
+             instructions.user = normalize_instructions(loaded.instructions);
+             warnings.extend(loaded.warnings);
+         }
++        // The i686 iSH guest faults while polling the optional thread provider.
++        // Retain the instruction snapshot and continue repository discovery.
++        #[cfg(not(all(target_arch = "x86", target_os = "linux", target_env = "musl")))]
+         if let Some(provider) = &instructions.thread_provider {
+             let loaded = provider.load_thread_instructions().await;
+             instructions.thread = normalize_instructions(loaded.instructions);
+             warnings.extend(loaded.warnings);
+         }
